@@ -7,7 +7,11 @@ authors = [
     { name = "Martin", email = "tinofernandezc1000@gmail.com" }
 ]
 requires-python = ">=3.15"
-dependencies = []
+dependencies = [
+    "fastapi>=0.166.0",
+    "pydantic>=2.14.4",
+    "uvicorn>=0.56.0",
+]
 
 [project.scripts]
 invoiceflow = "invoiceflow:main"
@@ -18,5 +22,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.1",
     "pytest>=9.2.0",
 ]
