@@ -1,16 +1,9 @@
 from invoiceflow.processor import process_invoices
 import pytest 
 
-def make_invoice(invoice_id = "INV-001", customer = "Acme", amount= 1500, status = "paid"):
-    return {
-        "id" : invoice_id,
-        "customer" : customer,
-        "amount" : amount,
-        "status" : status 
-    }
     
 
-def test_duplicated_invoice():
+def test_duplicated_invoice(make_invoice):
     duplicated_invoices = [make_invoice(),
                            make_invoice() ]
     result = process_invoices(duplicated_invoices)
@@ -31,7 +24,7 @@ def test_duplicated_invoice():
         ("paid", 0)
     ]
 )
-def test_reject_invalid_invoices(status, amount):
+def test_reject_invalid_invoices(status, amount, make_invoice):
     invoice = [
         make_invoice(amount=amount, status=status)
     ]
@@ -44,7 +37,7 @@ def test_reject_invalid_invoices(status, amount):
     assert expected == result
 
 
-def test_valid_invoice():
+def test_valid_invoice(make_invoice):
     valid_invoice = [make_invoice()]
     result = process_invoices(valid_invoice)
     expected = {
@@ -58,7 +51,7 @@ def test_valid_invoice():
 
 
 
-def test_same_client_invoices():
+def test_same_client_invoices(make_invoice):
     valid_invoices = [make_invoice("INV-001", "Initech", 1200, "paid"),
                 make_invoice("INV-002","Initech", 120, "paid"),
                 make_invoice("INV-003", "Initech", 100, "paid") ]
@@ -75,7 +68,7 @@ def test_same_client_invoices():
 
 
 
-def test_different_client_invoices():
+def test_different_client_invoices(make_invoice):
     valid_invoices = [make_invoice("INV-001", "Neymatex", 1200, "paid"),
                 make_invoice("INV-002","Dadiju", 120, "paid"),
                 make_invoice("INV-003", "Initech", 100, "paid") ]
@@ -93,7 +86,7 @@ def test_different_client_invoices():
     assert result == expected
 
 
-def test_empty_list():
+def test_empty_list(make_invoice):
     invoices = []
     result = process_invoices(invoices)
     expected = {
@@ -103,7 +96,7 @@ def test_empty_list():
     }
     assert result == expected
 
-def test_mixed_valid_invalid_invoices():
+def test_mixed_valid_invalid_invoices(make_invoice):
     invoices = [make_invoice(), 
                 make_invoice("INV-002", "Initech", 800, "pending"),
                 make_invoice("INV-003", amount=2500,),
