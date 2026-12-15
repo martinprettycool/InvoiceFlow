@@ -1,14 +1,20 @@
-def process_invoices(invoices):
-    approved_invoices = []
-    seen = set()
+from invoiceflow.exceptions import InvoiceConflictError
+
+def filter_invoices(invoices : list[dict]) -> list[dict]:
+    approved_invoices: list[dict] = []
+    seen : dict[str,dict]= {}
     for invoice in invoices:
-        if invoice["id"] in seen:
-            continue
         if invoice["status"] == "paid" and invoice["amount"] > 0:
+            if invoice["id"] in seen:
+                if seen[invoice["id"]] !=  invoice:
+                    raise InvoiceConflictError(f"Conflicting invoice: {invoice['id']}")
+                continue
             approved_invoices.append(invoice)
-            seen.add(invoice["id"])
+            seen[invoice["id"]] = invoice
 
+    return approved_invoices
 
+def summarize_invoices(approved_invoices : list[dict]) -> dict:
     customers = {}
     total_revenue = 0
     for invoice in approved_invoices:
@@ -16,9 +22,14 @@ def process_invoices(invoices):
         customers[customer] = customers.get(customer, 0) + invoice["amount"]
         total_revenue += invoice["amount"]
         
-    processed_inovices = {
+    processed_invoices = {
         "customers": customers,
         "total_revenue": total_revenue,
         "processed_count": len(approved_invoices)
     }
-    return processed_inovices
+    return processed_invoices
+
+
+def process_invoices(invoices : list[dict]) -> dict:
+    approved = filter_invoices(invoices)
+    return summarize_invoices(approved)
