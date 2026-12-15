@@ -1,0 +1,2 @@
+class InvoiceConflictError(Exception):
+    pass
