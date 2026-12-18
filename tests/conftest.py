@@ -1,3 +1,7 @@
+from contextlib import nullcontext
+from unittest.mock import Mock
+from uuid import uuid4
+
 import pytest
 
 from fastapi.testclient import TestClient
@@ -5,26 +9,37 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
 from invoiceflow.database import database_url, get_session
+from invoiceflow.gemini_extractor import GeminiExtractor
 from invoiceflow.main import app
 
 @pytest.fixture
 def clean_database(test_engine):
 
-    def reset_database():
-        with test_engine.begin() as connection:
-            connection.execute(
-                text("TRUNCATE TABLE invoices RESTART IDENTITY")
-            )
-
-    reset_database()
+    # Independent connections share a fresh copy of the migrated table.
+    schema = f"test_{uuid4().hex}"
+    with test_engine.begin() as connection:
+        connection.execute(text(f"CREATE SCHEMA {schema}"))
+        connection.execute(text(f"CREATE TABLE {schema}.invoices (LIKE public.invoices INCLUDING ALL)"))
 
     try:
-        yield
+        yield test_engine.execution_options(schema_translate_map={None: schema})
     finally:
-        reset_database()
+        with test_engine.begin() as connection:
+            connection.execute(text(f"DROP TABLE {schema}.invoices"))
+            connection.execute(text(f"DROP SCHEMA {schema}"))
+
 
 @pytest.fixture
-def client(test_session_factory, clean_database):
+def gemini_client():
+    return Mock()
+
+
+@pytest.fixture
+def client(test_session_factory, clean_database, monkeypatch, gemini_client):
+    monkeypatch.setattr(
+        "invoiceflow.main.open_gemini_extractor",
+        lambda: nullcontext(GeminiExtractor(gemini_client, model="test")),
+    )
 
     def override_get_session():
         with test_session_factory() as session:
@@ -41,11 +56,11 @@ def client(test_session_factory, clean_database):
 
 @pytest.fixture
 def make_invoice():
-    def factory(invoice_id = "INV-001", customer = "Acme", amount= 1500, status = "paid"):
+    def factory(invoice_id="INV-001", customer="Acme", amount_cents=150000, status="paid"):
         return {
             "id" : invoice_id,
             "customer" : customer,
-            "amount" : amount,
+            "amount_cents" : amount_cents,
             "status" : status 
         }
     return factory
@@ -76,9 +91,9 @@ def test_engine():
         engine.dispose()
 
 #RETURN A FACTORY NOT A SINGLES SESSION
-@pytest.fixture(scope="session")
-def test_session_factory(test_engine):
-    return sessionmaker(bind=test_engine)
+@pytest.fixture
+def test_session_factory(clean_database):
+    return sessionmaker(bind=clean_database)
 #RETURN A SINGLE TEST SESSION 
 @pytest.fixture
 def db_session(test_session_factory, clean_database):

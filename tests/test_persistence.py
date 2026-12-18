@@ -22,7 +22,7 @@ def test_invoice_is_persisted(client, db_session, make_invoice):
 
     assert stored_invoice.invoice_id == invoice["id"]
     assert stored_invoice.customer == invoice["customer"]
-    assert stored_invoice.amount == invoice["amount"]
+    assert stored_invoice.amount_cents == invoice["amount_cents"]
     assert stored_invoice.status == invoice["status"]
 
 def test_duplicate_invoice_across_requests(client, db_session, make_invoice):
@@ -32,10 +32,10 @@ def test_duplicate_invoice_across_requests(client, db_session, make_invoice):
     }
     firts_response = client.post("/invoices/process", json = payload)
     expected = {
-        "customers" : {
-            "Acme" : 1500,
+        "customers_cents" : {
+            "Acme" : 150000,
         },
-        "total_revenue": 1500,
+        "total_revenue_cents": 150000,
         "processed_count" : 1
     }
     assert firts_response.status_code == 200
@@ -45,8 +45,8 @@ def test_duplicate_invoice_across_requests(client, db_session, make_invoice):
     second_response = client.post("/invoices/process", json = payload)
     assert second_response.status_code == 200
     expected = {
-        "customers" : {},
-        "total_revenue": 0,
+        "customers_cents" : {},
+        "total_revenue_cents": 0,
         "processed_count" : 0
     }
     assert second_response.status_code == 200
@@ -62,23 +62,23 @@ def test_duplicate_invoice_across_requests(client, db_session, make_invoice):
 
     assert stored_invoice.invoice_id == invoice["id"]
     assert stored_invoice.customer == invoice["customer"]
-    assert stored_invoice.amount == invoice["amount"]
+    assert stored_invoice.amount_cents == invoice["amount_cents"]
     assert stored_invoice.status == invoice["status"]
 
 def test_mixed_batch_invoices(client, db_session, make_invoice):
     payload = {
         "invoices" : [make_invoice(), make_invoice(invoice_id = "INV-002", status = "pending"),
-                      make_invoice(invoice_id = "INV-003", customer = "Initech"), make_invoice(invoice_id = "INV-004", amount = -1200),
-                      make_invoice(invoice_id = "INV-005", amount = 1,  customer = "Whaticket"), make_invoice()]
+                      make_invoice(invoice_id = "INV-003", customer = "Initech"), make_invoice(invoice_id = "INV-004", amount_cents = -120000),
+                      make_invoice(invoice_id = "INV-005", amount_cents = 100,  customer = "Whaticket"), make_invoice()]
     }
     response = client.post("/invoices/process", json = payload)
     expected = {
-        "customers" : {
-            "Acme": 1500,
-            "Initech":1500,
-            "Whaticket": 1
+        "customers_cents" : {
+            "Acme": 150000,
+            "Initech":150000,
+            "Whaticket": 100
         },
-        "total_revenue" : 3001,
+        "total_revenue_cents" : 300100,
         "processed_count" : 3
     }
     assert response.status_code == 200
@@ -88,16 +88,16 @@ def test_mixed_batch_invoices(client, db_session, make_invoice):
     (
         invoice.invoice_id,
         invoice.customer,
-        invoice.amount,
+        invoice.amount_cents,
         invoice.status
     )
     for invoice in persisted_invoices  
     }
 
     assert persisted_data == {
-    ("INV-001", "Acme", 1500, "paid"),
-    ("INV-003", "Initech", 1500, "paid"),
-    ("INV-005", "Whaticket", 1, "paid")
+    ("INV-001", "Acme", 150000, "paid"),
+    ("INV-003", "Initech", 150000, "paid"),
+    ("INV-005", "Whaticket", 100, "paid")
     }
     assert len(persisted_invoices) == 3
     

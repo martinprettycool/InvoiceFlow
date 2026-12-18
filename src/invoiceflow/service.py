@@ -38,7 +38,7 @@ def invoices_match(incoming: dict, stored: InvoiceRecord) -> bool:
     return (
         incoming["id"] == stored.invoice_id
         and incoming["customer"] == stored.customer
-        and incoming["amount"] == stored.amount
+        and incoming["amount_cents"] == stored.amount_cents
         and incoming["status"] == stored.status
     )
 

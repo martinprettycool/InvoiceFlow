@@ -13,7 +13,7 @@ def test_database_rejects_negative_amount(
     invoice = InvoiceRecord(
         invoice_id="INV-001",
         customer="Acme",    
-        amount=-1500,
+        amount_cents=-150000,
         status="paid"
     )
 
@@ -31,19 +31,19 @@ def test_database_rejects_negative_amount(
 
 
 @pytest.mark.parametrize(
-    "amount, status, expected_constraint",
+    "amount_cents, status, expected_constraint",
     [
-        (-1500, "paid", "ck_invoices_amount_positive"),
+        (-150000, "paid", "ck_invoices_amount_positive"),
         (0, "paid", "ck_invoices_amount_positive"),
-        (1500, "pending", "ck_invoices_status_paid")
+        (150000, "pending", "ck_invoices_status_paid")
     ]
 )
-def test_database_rejects_invalid_invoices(db_session, test_session_factory, amount, status, expected_constraint):
+def test_database_rejects_invalid_invoices(db_session, test_session_factory, amount_cents, status, expected_constraint):
     # Arrange: create InvoiceRecord
     invoice = InvoiceRecord(
         invoice_id = "INV-001",
         customer = "Acme",
-        amount = amount,
+        amount_cents = amount_cents,
         status = status
     )
     with pytest.raises(IntegrityError) as exc_info:
@@ -68,13 +68,13 @@ def test_database_rejects_duplicate_invoice_id(db_session, test_session_factory)
     invoice = InvoiceRecord(
         invoice_id = "INV-001",
         customer = "Acme",
-        amount = 1500,
+        amount_cents = 150000,
         status = "paid"
     )
     second_invoice = InvoiceRecord(
         invoice_id = "INV-001",
         customer = "Acme",
-        amount = 3000,
+        amount_cents = 300000,
         status = "paid"
     )
     with db_session.begin():
@@ -92,11 +92,11 @@ def test_database_rejects_duplicate_invoice_id(db_session, test_session_factory)
 
     assert stored.invoice_id == "INV-001"
     assert stored.customer == "Acme"
-    assert stored.amount == 1500
+    assert stored.amount_cents == 150000
     assert stored.status == "paid"
 
 def test_customer_not_null_constraint(db_session):
-    invoice = InvoiceRecord(invoice_id="INV-001", customer=None, amount=1500, status="paid")
+    invoice = InvoiceRecord(invoice_id="INV-001", customer=None, amount_cents=150000, status="paid")
     with pytest.raises(IntegrityError) as exc_info:
         with db_session.begin():
             db_session.add(invoice)

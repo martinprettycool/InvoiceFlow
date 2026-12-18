@@ -11,14 +11,14 @@ class Base(DeclarativeBase):
 class InvoiceRecord(Base):
     __tablename__ = "invoices"
     __table_args__ = (
-        CheckConstraint("amount > 0", name="ck_invoices_amount_positive"),
+        CheckConstraint("amount_cents > 0", name="ck_invoices_amount_positive"),
         CheckConstraint("status = 'paid'", name="ck_invoices_status_paid"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     invoice_id: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
     customer: Mapped[str] = mapped_column(Text, nullable=False)
-    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    amount_cents: Mapped[int] = mapped_column(BigInteger, nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
