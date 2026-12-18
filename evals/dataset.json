@@ -1,0 +1,82 @@
+[
+  {
+    "case_id": "standard_paid_invoice",
+    "document": "Invoice: INV-26041\nCustomer: Alder Street Bakery\nTotal: $425.00\nPayment status: PAID",
+    "expected": {
+      "id": "INV-26041",
+      "customer": "Alder Street Bakery",
+      "amount": "425.00",
+      "status": "paid"
+    }
+  },
+  {
+    "case_id": "final_total_including_tax",
+    "document": "Invoice: INV-26042\nCustomer: Cedar Point Office Supply\nSubtotal: $840.00\nTax: $69.30\nTotal: $909.30\nPayment status: PAID",
+    "expected": {
+      "id": "INV-26042",
+      "customer": "Cedar Point Office Supply",
+      "amount": "909.30",
+      "status": "paid"
+    }
+  },
+  {
+    "case_id": "unpaid_invoice",
+    "document": "Invoice: INV-26043\nCustomer: Juniper Lane Florist\nTotal: $216.50\nPayment status: UNPAID",
+    "expected": {
+      "id": "INV-26043",
+      "customer": "Juniper Lane Florist",
+      "amount": "216.50",
+      "status": "unpaid"
+    }
+  },
+  {
+    "case_id": "missing_amount",
+    "document": "Invoice: INV-26044\nCustomer: Harbor Bend Dental\nPayment status: PAID",
+    "expected": {
+      "id": "INV-26044",
+      "customer": "Harbor Bend Dental",
+      "amount": null,
+      "status": "paid"
+    }
+  },
+  {
+    "case_id": "missing_customer",
+    "document": "Invoice: INV-26045\nTotal: $735.00\nPayment status: PAID",
+    "expected": {
+      "id": "INV-26045",
+      "customer": null,
+      "amount": "735.00",
+      "status": "paid"
+    }
+  },
+  {
+    "case_id": "missing_payment_status",
+    "document": "Invoice: INV-26046\nCustomer: Orchard Hill Printing\nTotal: $1280.00",
+    "expected": {
+      "id": "INV-26046",
+      "customer": "Orchard Hill Printing",
+      "amount": "1280.00",
+      "status": null
+    }
+  },
+  {
+    "case_id": "decimal_precision_leading_zero_cents",
+    "document": "Invoice: INV-26047\nCustomer: Copper Finch Books\nTotal: $64.07\nPayment status: Paid",
+    "expected": {
+      "id": "INV-26047",
+      "customer": "Copper Finch Books",
+      "amount": "64.07",
+      "status": "paid"
+    }
+  },
+  {
+    "case_id": "final_total_among_multiple_amounts",
+    "document": "Invoice: INV-26048\nCustomer: Westbridge Bicycle Repair\nParts: $182.40\nLabor: $95.00\nDelivery: $12.50\nTotal: $289.90\nPayment status: PAID\nBalance due: $0.00",
+    "expected": {
+      "id": "INV-26048",
+      "customer": "Westbridge Bicycle Repair",
+      "amount": "289.90",
+      "status": "paid"
+    }
+  }
+]

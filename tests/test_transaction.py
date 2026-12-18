@@ -9,7 +9,7 @@ from invoiceflow.models import InvoiceRecord
 def test_batch_rolls_back_on_summary_failure(db_session, test_session_factory, make_invoice, monkeypatch):
 
     first_invoice = make_invoice()
-    second_invoice = make_invoice(invoice_id = "INV-002", customer = "Initech", amount = 800)
+    second_invoice = make_invoice(invoice_id = "INV-002", customer = "Initech", amount_cents = 80000)
     
     def failing_summary(invoices):
         assert len(invoices) == 2
@@ -28,8 +28,8 @@ def test_batch_rolls_back_on_summary_failure(db_session, test_session_factory, m
 
 
 def test_missing_stored_invoices_rolls_back(db_session, test_session_factory, make_invoice, monkeypatch):
-    original = make_invoice(invoice_id="INV-001", amount=1500)
-    new_invoice = make_invoice(invoice_id="INV-002", amount=800)
+    original = make_invoice(invoice_id="INV-001", amount_cents=150000)
+    new_invoice = make_invoice(invoice_id="INV-002", amount_cents=80000)
 
     service.process_batch(db_session, [original])
 
@@ -45,5 +45,5 @@ def test_missing_stored_invoices_rolls_back(db_session, test_session_factory, ma
         stored = verification_session.scalars(select(InvoiceRecord)).one()
         assert stored.invoice_id == original["id"]
         assert stored.customer == original["customer"]
-        assert stored.amount == original["amount"]
+        assert stored.amount_cents == original["amount_cents"]
         assert stored.status == original["status"]

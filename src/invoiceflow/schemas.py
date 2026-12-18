@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 class Invoice(BaseModel):
-    model_config = ConfigDict(strict=True)
+    model_config = ConfigDict(strict=True, extra="forbid")
     id : str 
     customer : str
-    amount : int
+    amount_cents: int = Field(ge=-(2**63), le=2**63 - 1)
     status : str
 
 class InvoiceBatch(BaseModel):
@@ -13,6 +13,9 @@ class InvoiceBatch(BaseModel):
 
 class InvoiceSummary(BaseModel):
     model_config = ConfigDict(strict=True)
-    customers : dict[str, int]
-    total_revenue : int
-    processed_count : int 
+    customers_cents : dict[str, int]
+    total_revenue_cents : int
+    processed_count : int
+
+class DocumentRequest(BaseModel):
+    text: str = Field(min_length=1)

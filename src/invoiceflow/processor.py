@@ -4,7 +4,7 @@ def filter_invoices(invoices : list[dict]) -> list[dict]:
     approved_invoices: list[dict] = []
     seen : dict[str,dict]= {}
     for invoice in invoices:
-        if invoice["status"] == "paid" and invoice["amount"] > 0:
+        if invoice["status"] == "paid" and invoice["amount_cents"] > 0:
             if invoice["id"] in seen:
                 if seen[invoice["id"]] !=  invoice:
                     raise InvoiceConflictError(f"Conflicting invoice: {invoice['id']}")
@@ -15,16 +15,16 @@ def filter_invoices(invoices : list[dict]) -> list[dict]:
     return approved_invoices
 
 def summarize_invoices(approved_invoices : list[dict]) -> dict:
-    customers = {}
-    total_revenue = 0
+    customers_cents = {}
+    total_revenue_cents = 0
     for invoice in approved_invoices:
         customer = invoice["customer"]  
-        customers[customer] = customers.get(customer, 0) + invoice["amount"]
-        total_revenue += invoice["amount"]
+        customers_cents[customer] = customers_cents.get(customer, 0) + invoice["amount_cents"]
+        total_revenue_cents += invoice["amount_cents"]
         
     processed_invoices = {
-        "customers": customers,
-        "total_revenue": total_revenue,
+        "customers_cents": customers_cents,
+        "total_revenue_cents": total_revenue_cents,
         "processed_count": len(approved_invoices)
     }
     return processed_invoices

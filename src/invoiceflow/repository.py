@@ -14,7 +14,7 @@ def insert_invoices(session: Session, invoices: list[dict]) -> list[dict]:
         records.append({
             "invoice_id": invoice["id"],
             "customer": invoice["customer"],
-            "amount": invoice["amount"],
+            "amount_cents": invoice["amount_cents"],
             "status": invoice["status"]
         })
     statement = (
@@ -26,7 +26,7 @@ def insert_invoices(session: Session, invoices: list[dict]) -> list[dict]:
         .returning(
             InvoiceRecord.invoice_id,
             InvoiceRecord.customer,
-            InvoiceRecord.amount
+            InvoiceRecord.amount_cents
         )
     )
     result = session.execute(statement)

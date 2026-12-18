@@ -50,15 +50,15 @@ def test_concurrent_duplicate_invoices(test_session_factory, clean_database, mak
     )
 
     loser_expected = {
-        "customers" : {},
-        "total_revenue": 0,
+        "customers_cents" : {},
+        "total_revenue_cents": 0,
         "processed_count" : 0
     }
     winner_expected = {
-        "customers" : {
-            "Acme" : 1500
+        "customers_cents" : {
+            "Acme" : 150000
         },
-        "total_revenue": 1500,
+        "total_revenue_cents": 150000,
         "processed_count" : 1
     }
     assert results[0] == loser_expected
@@ -69,7 +69,7 @@ def test_concurrent_duplicate_invoices(test_session_factory, clean_database, mak
     
         assert stored.invoice_id == invoice["id"]
         assert stored.customer == invoice["customer"]
-        assert stored.amount == invoice["amount"]
+        assert stored.amount_cents == invoice["amount_cents"]
         assert stored.status == invoice["status"]
 
 def test_duplicate_insert_waits_for_commit(test_session_factory, clean_database, make_invoice):
@@ -91,7 +91,7 @@ def test_duplicate_insert_waits_for_commit(test_session_factory, clean_database,
                 expected = [{
                     "invoice_id" : "INV-001",
                     "customer" : "Acme",
-                    "amount" : 1500
+                    "amount_cents" : 150000
                 }]
                 assert result == expected
                 stmt = text("SELECT pg_backend_pid()")
@@ -108,12 +108,12 @@ def test_duplicate_insert_waits_for_commit(test_session_factory, clean_database,
         stored = verification_session.scalars(select(InvoiceRecord)).one()
         assert stored.invoice_id == invoice["id"]
         assert stored.customer == invoice["customer"]
-        assert stored.amount == invoice["amount"]
+        assert stored.amount_cents == invoice["amount_cents"]
         assert stored.status == invoice["status"]
 
 def test_duplicate_insert_waits_for_rollback(test_session_factory, clean_database, make_invoice):
-    invoice_a = make_invoice(amount=1500)
-    invoice_b = make_invoice(amount=3000)
+    invoice_a = make_invoice(amount_cents=150000)
+    invoice_b = make_invoice(amount_cents=300000)
     pid_queue = Queue()
 
     def worker(invoice_b):
@@ -134,7 +134,7 @@ def test_duplicate_insert_waits_for_rollback(test_session_factory, clean_databas
                     expected = [{
                         "invoice_id" : "INV-001",
                         "customer" : "Acme",
-                        "amount" : 1500
+                        "amount_cents" : 150000
                     }]
                     assert result == expected
                     stmt = text("SELECT pg_backend_pid()")
@@ -152,12 +152,12 @@ def test_duplicate_insert_waits_for_rollback(test_session_factory, clean_databas
             stored = verification_session.scalars(select(InvoiceRecord)).one()
             assert stored.invoice_id == invoice_b["id"]
             assert stored.customer == invoice_b["customer"]
-            assert stored.amount == invoice_b["amount"]
+            assert stored.amount_cents == invoice_b["amount_cents"]
             assert stored.status == invoice_b["status"]
 
 def test_concurrent_conflicting_invoices(test_session_factory, clean_database, make_invoice):
-    invoice_a = make_invoice(amount=1500)
-    invoice_b = make_invoice(amount=3000)
+    invoice_a = make_invoice(amount_cents=150000)
+    invoice_b = make_invoice(amount_cents=300000)
     barrier = Barrier(2, timeout=5)
 
     def worker(invoice):
@@ -183,16 +183,16 @@ def test_concurrent_conflicting_invoices(test_session_factory, clean_database, m
 
     winner = successful_results[0]
     assert winner["processed_count"] == 1
-    assert winner["total_revenue"] in {1500, 3000}
-    assert winner["customers"] == {"Acme": winner["total_revenue"]}
+    assert winner["total_revenue_cents"] in {150000, 300000}
+    assert winner["customers_cents"] == {"Acme": winner["total_revenue_cents"]}
 
     with test_session_factory() as session:
         persisted = session.scalars(select(InvoiceRecord)).one()
-        assert persisted.amount == successful_results[0]["total_revenue"]
+        assert persisted.amount_cents == successful_results[0]["total_revenue_cents"]
         assert persisted.invoice_id == "INV-001"
         assert persisted.customer == "Acme"
         assert persisted.status == "paid"
-        assert persisted.amount == winner["total_revenue"]
+        assert persisted.amount_cents == winner["total_revenue_cents"]
 
                 
 
