@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5434"
+      POSTGRES_DB: invoiceflow_test
+      POSTGRES_PASSWORD: disposable-ci-password
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: invoiceflow
+          POSTGRES_DB: ${{ env.POSTGRES_DB }}
+          POSTGRES_PASSWORD: ${{ env.POSTGRES_PASSWORD }}
+        ports:
+          - "5434:5432"
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U invoiceflow -d invoiceflow_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15.1"
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.5"
+
+      - name: Install locked dependencies
+        run: uv sync --locked
+
+      - name: Migrate test database
+        run: uv run --locked alembic upgrade head
+
+      - name: Run full test suite
+        run: uv run --locked python -m pytest -q

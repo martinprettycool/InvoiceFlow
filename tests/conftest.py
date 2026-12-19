@@ -35,11 +35,16 @@ def gemini_client():
 
 
 @pytest.fixture
-def client(test_session_factory, clean_database, monkeypatch, gemini_client):
+def mock_gemini_extractor(monkeypatch, gemini_client):
     monkeypatch.setattr(
         "invoiceflow.main.open_gemini_extractor",
         lambda: nullcontext(GeminiExtractor(gemini_client, model="test")),
     )
+
+
+@pytest.fixture
+def client(test_session_factory, clean_database, monkeypatch, mock_gemini_extractor):
+    monkeypatch.setattr("invoiceflow.main.engine", clean_database)
 
     def override_get_session():
         with test_session_factory() as session:

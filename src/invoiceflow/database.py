@@ -11,7 +11,7 @@ database_url = URL.create(
     drivername="postgresql+psycopg",
     username="invoiceflow",
     password=os.environ["POSTGRES_PASSWORD"],
-    host="127.0.0.1",
+    host=os.getenv("POSTGRES_HOST", "127.0.0.1"),
     port=int(os.getenv("POSTGRES_PORT", "5433")),
     database=os.getenv("POSTGRES_DB", "invoiceflow")
 )
