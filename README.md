@@ -46,7 +46,7 @@ Compose runs PostgreSQL 17 with user `invoiceflow` and separate persistent volum
 ### 3. Start the API
 
 ```powershell
-uv run --locked uvicorn invoiceflow.main:app --reload
+uv run --locked uvicorn invoiceflow.main:app --reload --no-access-log
 ```
 
 Open [interactive API docs](http://127.0.0.1:8000/docs) to try the examples below. The [OpenAPI schema](http://127.0.0.1:8000/openapi.json) is also available. Stop the server with Ctrl+C and run `docker compose stop` when finished with both databases.
